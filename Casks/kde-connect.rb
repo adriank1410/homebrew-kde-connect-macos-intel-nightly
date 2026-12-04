@@ -1,6 +1,6 @@
 cask "kde-connect" do
-  version "7025"
-  sha256 "ada217832094c2db10c782751cb110729fc8a4c4105498ff9797990c5cae929a"
+  version "7037"
+  sha256 "195cb0e980f7f7a65096baea9c8f01d418f3136984c6763aaff86dec1913440a"
 
   url "https://origin.cdn.kde.org/ci-builds/network/kdeconnect-kde/release-26.12/macos-x86_64/kdeconnect-kde-release_26.12-#{version}-macos-clang-x86_64.dmg"
   name "KDE Connect"
