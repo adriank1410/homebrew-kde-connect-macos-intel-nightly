@@ -38,6 +38,7 @@ require_command hdiutil
 require_command lipo
 require_command mktemp
 require_command mkdir
+require_command otool
 require_command plutil
 require_command rm
 require_command sed
@@ -201,11 +202,28 @@ fi
 
 # KDE raises the app's minimum macOS from time to time (build 7084 moved it
 # from Ventura to Sonoma), and `brew audit --new --strict` fails unless the
-# cask's depends_on names the same release as the bundle's
-# LSMinimumSystemVersion. Read it from the image rather than hard-coding it.
+# cask's depends_on names the same release the audit finds in the bundle.
+# Read it from the image rather than hard-coding it, the way the audit does:
+# LSMinimumSystemVersion from the main Info.plist, or, when the plist has none
+# (as in KDE's builds), the deployment target in the main executable's Mach-O
+# load commands, LC_BUILD_VERSION's minos or LC_VERSION_MIN_MACOSX's version.
 # Homebrew compares the release symbol, so only the major version counts.
 info_plist="$mount_dir/KDE Connect.app/Contents/Info.plist"
 min_macos_version="$(plutil -extract LSMinimumSystemVersion raw -o - "$info_plist" 2>/dev/null || true)"
+if [[ -z "$min_macos_version" ]]; then
+  main_executable="$(plutil -extract CFBundleExecutable raw -o - "$info_plist" 2>/dev/null || true)"
+  main_binary="$mount_dir/KDE Connect.app/Contents/MacOS/$main_executable"
+  if [[ -n "$main_executable" && -f "$main_binary" ]]; then
+    min_macos_version="$(
+      otool -arch x86_64 -l "$main_binary" 2>/dev/null |
+        awk '
+          $1 == "cmd" { command = $2 }
+          command == "LC_BUILD_VERSION" && $1 == "minos" { print $2; exit }
+          command == "LC_VERSION_MIN_MACOSX" && $1 == "version" { print $2; exit }
+        ' || true
+    )"
+  fi
+fi
 case "${min_macos_version%%.*}" in
   11) min_macos_symbol="big_sur" ;;
   12) min_macos_symbol="monterey" ;;
