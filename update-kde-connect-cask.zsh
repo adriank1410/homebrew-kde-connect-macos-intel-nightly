@@ -38,6 +38,7 @@ require_command hdiutil
 require_command lipo
 require_command mktemp
 require_command mkdir
+require_command plutil
 require_command rm
 require_command sed
 require_command shasum
@@ -198,6 +199,26 @@ if [[ " $binary_arches " != *" x86_64 "* ]]; then
   exit 65
 fi
 
+# KDE raises the app's minimum macOS from time to time (build 7084 moved it
+# from Ventura to Sonoma), and `brew audit --new --strict` fails unless the
+# cask's depends_on names the same release as the bundle's
+# LSMinimumSystemVersion. Read it from the image rather than hard-coding it.
+# Homebrew compares the release symbol, so only the major version counts.
+info_plist="$mount_dir/KDE Connect.app/Contents/Info.plist"
+min_macos_version="$(plutil -extract LSMinimumSystemVersion raw -o - "$info_plist" 2>/dev/null || true)"
+case "${min_macos_version%%.*}" in
+  11) min_macos_symbol="big_sur" ;;
+  12) min_macos_symbol="monterey" ;;
+  13) min_macos_symbol="ventura" ;;
+  14) min_macos_symbol="sonoma" ;;
+  15) min_macos_symbol="sequoia" ;;
+  26) min_macos_symbol="tahoe" ;;
+  *)
+    print -u2 "Refusing to update cask: unsupported or missing LSMinimumSystemVersion: ${min_macos_version:-none}"
+    exit 65
+    ;;
+esac
+
 hdiutil detach "$mount_dir" -quiet >/dev/null
 mount_dir=""
 
@@ -218,7 +239,7 @@ cask "kde-connect" do
     regex(/href=.*?${file_prefix_regex}-(\\d+)-macos-clang-x86_64\\.dmg/i)
   end
 
-  depends_on macos: :ventura, arch: :x86_64
+  depends_on macos: :${min_macos_symbol}, arch: :x86_64
 
   app "KDE Connect.app"
   binary "#{appdir}/KDE Connect.app/Contents/MacOS/kdeconnect-cli",
