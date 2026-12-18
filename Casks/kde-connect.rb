@@ -1,6 +1,6 @@
 cask "kde-connect" do
-  version "7076"
-  sha256 "0f4915fb0bdbd51b4e1a71b6665bb425502d04d8e62bf0d59aae05a30b630e34"
+  version "7084"
+  sha256 "401c0fe9a37f4c74e37e9c55750f63e2f54e6f8c47eedc02a153f8e7082ce1aa"
 
   url "https://origin.cdn.kde.org/ci-builds/network/kdeconnect-kde/release-26.12/macos-x86_64/kdeconnect-kde-release_26.12-#{version}-macos-clang-x86_64.dmg"
   name "KDE Connect"
@@ -12,7 +12,7 @@ cask "kde-connect" do
     regex(/href=.*?kdeconnect-kde-release_26\.12-(\d+)-macos-clang-x86_64\.dmg/i)
   end
 
-  depends_on macos: :ventura, arch: :x86_64
+  depends_on macos: :sonoma, arch: :x86_64
 
   app "KDE Connect.app"
   binary "#{appdir}/KDE Connect.app/Contents/MacOS/kdeconnect-cli",
